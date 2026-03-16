@@ -1,0 +1,77 @@
+#!/bin/sh
+
+
+check_region()
+{
+# 1. 获取第一个参数
+INPUT="$1"
+
+# 2. 如果没有传参数，直接返回1
+if [ -z "$INPUT" ]; then
+    echo "please input region, supported region:"
+    cat region_list
+    return  1
+fi
+
+# 3. 逐行比较 region_list 文件
+while read -r line; do
+    # 跳过空行
+    [ -z "$line" ] && continue
+    
+    # 如果相等，返回 0（表示true）
+    if [ "$line" = "$INPUT" ]; then
+        return  0
+    fi
+done < region_list
+echo "input region not supported, supported region:"
+cat region_list
+# 4. 遍历完都没找到，返回1
+return 1
+}
+
+
+check_config()
+{
+# 1. 获取第一个参数
+INPUT="\"$1\","
+confi_file="configuration/chirpstack/chirpstack.toml"
+# 2. 如果没有传参数，直接返回1
+if [ -z "$INPUT" ]; then
+    echo "please input region"
+    cat region_list
+    return  1
+fi
+
+# 3. 逐行比较 region_list 文件
+while read -r line; do
+    # 跳过空行
+    [ -z "$line" ] && continue
+    #echo $line $INPUT
+    # 如果相等，INPUT 0（表示true）
+    if [ "$line" = "$INPUT" ]; then
+    	echo "region $1 found in configuration"
+        return  0
+    fi
+done < $confi_file
+echo "region $1 not found in configuration, add $INPUT"
+row_numer=$(cat $confi_file -n|grep "enabled_regions"|awk '{print $1}')
+sed -i "${row_numer} a\\    $INPUT" $confi_file
+return 0
+}
+
+
+region=$1
+check_region  $region
+if [ $? -eq 1 ]; then
+	exit 1
+fi
+
+check_config  $region
+echo server start region $region
+docker-compose down 
+sleep 3
+cp docker-compose_bak.yml docker-compose.yml
+sed -i "s/eu433/${region}/g" docker-compose.yml
+
+sync
+docker-compose up &

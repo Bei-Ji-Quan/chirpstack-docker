@@ -81,10 +81,10 @@ latest revision no longer contains a `LICENSE` file.
 
 ## Usage
 
-To start the ChirpStack simply run:
+To start the ChirpStack simply run us915_1:
 
 ```bash
-$ docker compose up
+$ ./run_chirpstack_server us915_1
 ```
 
 After all the components have been initialized and started, you should be able
